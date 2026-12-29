@@ -1,0 +1,23 @@
+name: validation-uberjob
+on: {push: {branches: [validation-uberjob]}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: own}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: uj, repository: twosigma/uberjob, ref: 4a77c215c95413b35eee791164e878cbbe777937}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          set +e; cd uj; pip install -q "networkx<3" nxv pytest 2>&1 | tail -2; export PYTHONPATH=$PWD/src
+          t() { echo "== $1"; python ../own/.validation/uj.py; python -m pytest -q tests 2>&1 | tail -5; }
+          t original
+          sed -i 's/return dt.datetime.fromtimestamp(t)$/return dt.datetime.fromtimestamp(t, dt.timezone.utc)/' src/uberjob/stores/_file_store.py; git diff --stat; t "FileStore returns aware UTC"
+          git checkout -q .; python - <<'E'
+          p='src/uberjob/_transformations/caching.py'; s=open(p).read(); n=s.replace('if value and value.tzinfo\n','if value\n'); assert n!=s; open(p,'w').write(n)
+          E
+          git diff --stat; t "naive means local time"
