@@ -1,0 +1,56 @@
+name: validation-last
+on: {push: {branches: [validation-last]}}
+permissions: {contents: read}
+jobs:
+  gs:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: own}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: gs, repository: goldmansachs/gs-quant}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          set +e
+          pip install -q ./gs 2>&1 | tail -2; echo "== gs $(git -C gs rev-parse HEAD)"; python own/.validation/g.py
+  master:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: own}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: dt, repository: man-group/dtale, ref: master}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          set +e
+          pip install -q ./dt "setuptools<80" 2>&1 | tail -2; echo "== master"; pip list 2>/dev/null | grep "^pandas "; cd dt; python ../own/.validation/d.py
+  bins:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: own}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: dt, repository: Vlastimir0500/dtale, ref: fix-bins-tester-counts}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          set +e
+          pip install -q ./dt "setuptools<80" 2>&1 | tail -2; echo "== bins"; pip list 2>/dev/null | grep "^pandas "; cd dt; python ../own/.validation/d.py
+  clean:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: own}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: dt, repository: Vlastimir0500/dtale, ref: fix-string-cleaners}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
+          set +e
+          pip install -q ./dt "setuptools<80" 2>&1 | tail -2; echo "== clean"; pip list 2>/dev/null | grep "^pandas "; cd dt; python ../own/.validation/d.py
