@@ -1,0 +1,19 @@
+name: validation-heracles
+on: {push: {branches: [validation-heracles]}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: own}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, path: h, repository: hudson-trading/heracles-ql, ref: bb6385cffa5b6081b8ecfb840394ce9f5c30e5fc}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          set +e; pip install -q pydantic pyyaml 2>&1 | tail -1; export PYTHONPATH=$PWD/h
+          curl -sL https://github.com/prometheus/prometheus/releases/download/v3.5.0/prometheus-3.5.0.linux-amd64.tar.gz | tar xz --strip-components=1 prometheus-3.5.0.linux-amd64/promtool; ./promtool --version | head -1
+          echo "== original"
+          for w in on generated without; do python own/.validation/h.py $w > out.txt; [ $w = on ] && cat out.txt; echo "-- $w"; ./promtool test rules $w.yml; done
