@@ -1,0 +1,17 @@
+name: validation
+on: {push: {branches: [validation]}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.9"}
+      - run: |
+          set +e; export PYTHONPATH=$PWD SETUPTOOLS_SCM_PRETEND_VERSION=0.0.1; pip install -q "setuptools<66" wheel; sed 's|>=1.0.0<2|>=1.0.0,<2|' requirements.txt > ../req.txt; pip install -q -r ../req.txt "numpy<1.24" "pytest<8" "mock<5" "pytest-cov<4" 2>&1 | tail -8; pip list 2>/dev/null | grep -iE '^(pandas|statsmodels|numpy|scipy) '
+          F=tslumen/profile/correlation.py
+          t() { echo "== $1"; python .validation/t.py; python -m pytest -q tests/unit/profile 2>&1 | tail -6; }
+          t original; cp .validation/correlation.py $F; git diff --stat; t fixed
